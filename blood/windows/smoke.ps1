@@ -262,7 +262,7 @@ bars:
         [Native.Win]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero)
         Start-Sleep 1
         Shot 'order-menu'
-        Point-At 660 ($rect.T + 56)
+        Point-At 660 ($rect.T + 68)
         [Native.Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
         [Native.Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
         Start-Sleep 1
@@ -274,7 +274,7 @@ bars:
         Start-Sleep 1
         Shot 'order-dropped'
         $hint = Rect ([Native.Win]::FindWindowW([NullString]::Value, 'Reorder Widgets'))
-        Point-At ($hint.R - 81) (($hint.T + $hint.B) / 2)
+        Point-At ($hint.R - 167) (($hint.T + $hint.B) / 2)
         [Native.Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
         [Native.Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
         $number++

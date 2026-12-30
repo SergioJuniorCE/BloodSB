@@ -12,6 +12,7 @@ Label {
     id: clock
 
     component Icons: QtObject {
+        property string calendar
         property string timer
         property string alarm
         property string pause
@@ -54,6 +55,7 @@ Label {
         iconFont.variableAxes: theme.bar.iconFont.variableAxes
         property int iconSize: theme.bar.iconFont.pixelSize
         readonly property Icons icons: Icons {
+            calendar: "\ue787"
             timer: "\ue916"
             alarm: "\uea8f"
             pause: "\ue769"
@@ -97,10 +99,6 @@ Label {
         popupTitleFont.family: theme.popup.font.family
         popupTitleFont.pixelSize: 12
         popupTitleFont.weight: 600
-        property font popupTabFont
-        popupTabFont.family: theme.popup.font.family
-        popupTabFont.pixelSize: 12
-        popupTabFont.weight: 600
         property font popupIconFont
         popupIconFont.family: theme.popup.iconFont.family
         popupIconFont.weight: theme.popup.iconFont.weight
@@ -123,6 +121,12 @@ Label {
         weekNumberFont.family: theme.popup.font.family
         weekNumberFont.pixelSize: 11
         property color popupDividerColor: theme.colors.divider
+        // The menu that switches between the calendar, alarms and timers
+        property color menuColor: theme.menu.background
+        property color menuBorderColor: theme.menu.border
+        property real menuRadius: theme.menu.radius
+        property int menuWidth: 140
+        property int menuOpenDuration: theme.menu.openDuration
     }
 
     component Glyph: Text {
@@ -547,6 +551,13 @@ Label {
     readonly property var alarmCards: date && alarms.alarms.map(alarm => ({ id: alarm.id,
         time: timeText(new Date(2000, 0, 1, alarm.hour, alarm.minute)), text: alarmText(alarm), on: alarm.on }))
 
+    // What the popup shows, by its place in pages
+    property int page: 0
+    readonly property var pages: [
+        { name: "Calendar", icon: settings.icons.calendar },
+        { name: "Alarms", icon: settings.icons.alarm },
+        { name: "Timer", icon: settings.icons.timer }
+    ]
     // "alarm", "timer" or empty; editId 0 is a new alarm
     property string editor: ""
     property int editId: 0
@@ -587,7 +598,7 @@ Label {
         calendar.today = new Date(year, month - 1, day)
         calendar.month = calendar.today.getMonth()
         calendar.year = calendar.today.getFullYear()
-        tabs.currentIndex = 0
+        page = 0
         editor = ""
         placePopup()
         calendar.open()
@@ -976,70 +987,127 @@ Label {
             scale: 0.85 + calendar.reveal * 0.15
             transformOrigin: clock.edge === "bottom" ? Item.Bottom : Item.Top
 
-            TabBar {
-                id: tabs
+            // Above every page
+            RowLayout {
+                x: 16
+                y: 12
+                width: parent.width - 32
+                height: 28
+                spacing: 0
 
-                objectName: "tabs"
-                x: 8
-                y: 1
-                width: parent.width - 16
-                visible: clock.settings.showAlarms
-                background: null
+                Text {
+                    objectName: "title"
+                    Layout.maximumWidth: parent.width - 100
+                    Layout.rightMargin: 8
+                    text: clock.editor === "alarm" ? (clock.editId > 0 ? "Edit alarm" : "New alarm")
+                        : clock.editor === "timer" ? "New timer"
+                        : clock.page > 0 ? clock.pages[clock.page].name
+                        : `${calendar.locale.standaloneMonthName(calendar.month)} ${calendar.year}`
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    font: clock.settings.popupTitleFont
+                    color: clock.settings.popupTextColor
+                }
 
-                Repeater {
-                    model: ["Calendar", "Alarms", "Timer"]
+                IconButton {
+                    visible: clock.page === 0
+                    text: clock.settings.icons.previous
+                    Accessible.name: "Previous month"
+                    onClicked: calendar.showMonth(-1)
+                }
 
-                    delegate: TabButton {
-                        required property string modelData
+                IconButton {
+                    visible: clock.page === 0
+                    text: clock.settings.icons.next
+                    Accessible.name: "Next month"
+                    onClicked: calendar.showMonth(1)
+                }
 
-                        text: modelData
-                        font: clock.settings.popupTabFont
-                        onClicked: clock.editor = ""
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                IconButton {
+                    id: switcher
+
+                    objectName: "switcher"
+                    visible: clock.settings.showAlarms
+                    text: clock.pages[clock.page].icon
+                    size: 16
+                    Accessible.name: "Calendar, alarms and timer"
+                    ToolTip.text: Accessible.name
+                    ToolTip.visible: hovered && !pageMenu.visible
+                    ToolTip.delay: 600
+                    onClicked: pageMenu.visible ? pageMenu.close() : pageMenu.open()
+
+                    Menu {
+                        id: pageMenu
+
+                        objectName: "pages"
+                        x: switcher.width - width
+                        y: switcher.height + 4
+                        // A press on the button closes it there
+                        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+                        // In place of the style's growing from a third of its height
+                        enter: Transition {
+                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: clock.settings.menuOpenDuration; easing.type: Easing.OutCubic }
+                        }
+                        topInset: 0
+                        leftInset: 0
+                        rightInset: 0
+                        bottomInset: 0
+
+                        background: Rectangle {
+                            implicitWidth: clock.settings.menuWidth
+                            radius: clock.settings.menuRadius
+                            color: clock.settings.menuColor
+                            border.color: clock.settings.menuBorderColor
+                        }
+
+                        Repeater {
+                            model: clock.pages
+
+                            delegate: MenuItem {
+                                id: pageItem
+
+                                required property int index
+                                required property var modelData
+
+                                text: modelData.name
+                                contentItem: RowLayout {
+                                    spacing: 10
+
+                                    Glyph {
+                                        text: pageItem.modelData.icon
+                                        font.pixelSize: 14
+                                        color: clock.page === pageItem.index ? clock.settings.accentColor : clock.settings.popupSecondaryTextColor
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: pageItem.text
+                                        textFormat: Text.PlainText
+                                        font: clock.settings.popupSmallFont
+                                        color: clock.settings.popupTextColor
+                                    }
+                                }
+                                onTriggered: {
+                                    clock.editor = ""
+                                    clock.page = index
+                                }
+                            }
+                        }
                     }
                 }
-            }
-
-            Rectangle {
-                x: 1
-                y: 44
-                width: parent.width - 2
-                height: 1
-                visible: tabs.visible
-                color: clock.settings.popupDividerColor
             }
 
             // Calendar page
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 16
-                anchors.topMargin: clock.settings.showAlarms ? 57 : 12
-                visible: clock.editor === "" && tabs.currentIndex === 0
+                anchors.topMargin: 48
+                visible: clock.editor === "" && clock.page === 0
                 spacing: 8
-
-                RowLayout {
-                    spacing: 0
-
-                    Text {
-                        objectName: "title"
-                        Layout.fillWidth: true
-                        text: `${calendar.locale.standaloneMonthName(calendar.month)} ${calendar.year}`
-                        textFormat: Text.PlainText
-                        font: clock.settings.popupTitleFont
-                        color: clock.settings.popupTextColor
-                    }
-
-                    IconButton {
-                        text: clock.settings.icons.previous
-                        Accessible.name: "Previous month"
-                        onClicked: calendar.showMonth(-1)
-                    }
-
-                    IconButton {
-                        text: clock.settings.icons.next
-                        Accessible.name: "Next month"
-                        onClicked: calendar.showMonth(1)
-                    }
-                }
 
                 GridLayout {
                     columns: clock.settings.showWeekNumbers ? 2 : 1
@@ -1122,8 +1190,8 @@ Label {
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 16
-                anchors.topMargin: 59
-                visible: clock.editor === "" && tabs.currentIndex === 1
+                anchors.topMargin: 48
+                visible: clock.editor === "" && clock.page === 1
                 spacing: 12
 
                 CardList {
@@ -1153,7 +1221,7 @@ Label {
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 16
-                anchors.topMargin: 57
+                anchors.topMargin: 48
                 visible: clock.editor === "alarm"
                 spacing: 0
 
@@ -1275,8 +1343,8 @@ Label {
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 16
-                anchors.topMargin: 59
-                visible: clock.editor === "" && tabs.currentIndex === 2
+                anchors.topMargin: 48
+                visible: clock.editor === "" && clock.page === 2
                 spacing: 8
 
                 CardList {
@@ -1327,7 +1395,7 @@ Label {
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 16
-                anchors.topMargin: 57
+                anchors.topMargin: 48
                 visible: clock.editor === "timer"
                 spacing: 0
 

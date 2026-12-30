@@ -142,6 +142,8 @@ set(collection "<RCC><qresource prefix=\"/ui\">\n")
 foreach(file ${files})
     string(APPEND collection "<file>${file}</file>\n")
 endforeach()
+# Qt looks for this name at the root. Buttons, tabs and text fields look like the original's with it.
+string(APPEND collection "</qresource><qresource prefix=\"/\">\n<file alias=\"qtquickcontrols2.conf\">${CMAKE_CURRENT_LIST_DIR}/qtquickcontrols2.conf</file>\n")
 file(WRITE "${DEST}/ui.qrc" "${collection}</qresource></RCC>\n")
 execute_process(COMMAND "${RCC}" --binary --no-compress -o "${DEST}.rcc" "${DEST}/ui.qrc" COMMAND_ERROR_IS_FATAL ANY)
 file(REMOVE "${DEST}/ui.qrc")

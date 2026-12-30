@@ -637,9 +637,9 @@ def test_turning_an_alarm_off_keeps_the_list_where_it_is(make_clock: MakeClock):
     for hour in range(8):
         service.save_alarm(0, hour, 0, [], "")
     _call(clock, "toggleCalendar")
-    tabs, cards = clock.findChild(QObject, "tabs"), clock.findChild(QQuickItem, "alarms")
-    assert tabs is not None and cards is not None
-    tabs.setProperty("currentIndex", 1)
+    cards = clock.findChild(QQuickItem, "alarms")
+    assert cards is not None
+    clock.setProperty("page", 1)
     _wait(50)
     cards.setProperty("contentY", 150)
     service.turn_alarm(7, False)
