@@ -555,6 +555,10 @@ Item {
         verify("a widget in another slot", win.items[before.length - 1].place === before[1] && win.items[before.length - 1].slot === "right")
         arranger.done(false)
         verify("a cancelled order", !win.arranging && win.items.map(item => item.place).join() === before.join())
+        const pins = Array.from(bar.parent.children).find(item => item.objectName === "pinFiles")
+        verify("files can be dropped on the bar", !!pins && pins.enabled
+            && pins.localPaths(["file:///C:/Games/Grand%20Theft%20Auto%20VI/AmericasLauncher.exe"]).join() === "C:\\Games\\Grand Theft Auto VI\\AmericasLauncher.exe"
+            && pins.localPaths(["file:///C:/Games/readme.txt", "https://example.com/a.exe"]).length === 0)
     }
     Timer {
         id: timer

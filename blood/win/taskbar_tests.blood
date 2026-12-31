@@ -60,3 +60,30 @@ test "numbers in a message are all there or refused" {
     assert n[1] == -2
     assert numbers("1 2", 3) is .None && numbers("1 x 3", 3) is .None && numbers("", 0) is .None
 }
+
+test "a file dropped on the bar becomes a pin" {
+    let none = ShortcutTarget { target: "", arguments: "", aumid: "" }
+    let .Some(exe) = pin_for_file("C:\\Games\\Grand Theft Auto VI\\AmericasLauncher.exe", none) else { assert false; return }
+    assert exe.id == "path:C:\\Games\\Grand Theft Auto VI\\AmericasLauncher.exe" && exe.title == "AmericasLauncher"
+    assert exe.path == "C:\\Games\\Grand Theft Auto VI\\AmericasLauncher.exe" && exe.shortcut == ""
+    assert pin_for_file("C:\\Games\\readme.txt", none) is .None
+    let linked = ShortcutTarget { target: "C:\\Apps\\App.exe", arguments: "", aumid: "" }
+    let .Some(ok) = pin_for_file("C:\\Users\\Me\\Desktop\\App.lnk", linked) else { assert false; return }
+    assert ok.id == "path:C:\\Apps\\App.exe" && ok.title == "App" && ok.path == "C:\\Apps\\App.exe" && ok.shortcut == "C:\\Users\\Me\\Desktop\\App.lnk"
+    let store = ShortcutTarget { target: "C:\\Apps\\App.exe", arguments: "", aumid: "Vendor.App" }
+    let .Some(uwp) = pin_for_file("C:\\Users\\Me\\Desktop\\Store.lnk", store) else { assert false; return }
+    assert uwp.id == "aumid:Vendor.App" && uwp.title == "Store" && uwp.shortcut == "C:\\Users\\Me\\Desktop\\Store.lnk"
+    let .Some(loose) = pin_for_file("C:\\Games\\Loose.LNK", none) else { assert false; return }
+    assert loose.id == "path:C:\\Games\\Loose.LNK" && loose.path == "C:\\Games\\Loose.LNK"
+    let address = ShortcutTarget { target: "shell:AppsFolder\\Vendor.App", arguments: "", aumid: "" }
+    let .Some(shell) = pin_for_file("C:\\Games\\Shell.lnk", address) else { assert false; return }
+    assert shell.id == "path:C:\\Games\\Shell.lnk" && shell.path == "C:\\Games\\Shell.lnk"
+}
+
+test "a dropped file message names its path and place" {
+    let .Some(f) = dropped_file("{\"path\":\"C:\\\\Games\\\\AmericasLauncher.exe\",\"index\":2}") else { assert false; return }
+    assert f.path == "C:\\Games\\AmericasLauncher.exe" && f.index == 2
+    let .Some(g) = dropped_file("{\"path\":\"C:\\\\a.exe\"}") else { assert false; return }
+    assert g.index == -1
+    assert dropped_file("{}") is .None && dropped_file("x") is .None
+}

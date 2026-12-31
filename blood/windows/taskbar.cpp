@@ -239,7 +239,8 @@ void launch(const wstring& id, const wstring& shortcut, const wstring& program, 
         arguments = app.arguments.find(arguments) == wstring::npos ? join(app.arguments, arguments) : app.arguments;
     arguments = join(arguments, extra);
     if (target.empty()) {
-        if (app.kind == L"aumid") open(L"shell:AppsFolder\\" + app.value, arguments);
+        if (link) open(shortcut);
+        else if (app.kind == L"aumid") open(L"shell:AppsFolder\\" + app.value, arguments);
         return;
     }
     const DWORD attributes = folder.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesW(folder.c_str());
@@ -394,6 +395,36 @@ extern "C" unsigned yasb_app_icon(PCWSTR id, PCWSTR shortcut, PCWSTR program, un
         DeleteObject(bitmap);
     }
     return yasb::give(image.data(), image.size(), out, cap);
+}
+
+// What a shortcut starts: its target, arguments and app id.
+extern "C" unsigned yasb_shortcut(PCWSTR shortcut, char* out, unsigned cap) {
+    yasb::Apartment apartment;
+    wstring target, arguments, aumid;
+    ComPtr<IShellLinkW> shell;
+    ComPtr<IPersistFile> file;
+    if (SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&shell))) &&
+        SUCCEEDED(shell.As(&file)) && SUCCEEDED(file->Load(shortcut, STGM_READ))) {
+        ComPtr<IPropertyStore> store;
+        if (SUCCEEDED(shell.As(&store))) {
+            PROPVARIANT value{};
+            if (SUCCEEDED(store->GetValue(PKEY_Link_TargetParsingPath, &value))) {
+                if (value.vt == VT_LPWSTR && value.pwszVal) target = value.pwszVal;
+                PropVariantClear(&value);
+            }
+            PROPVARIANT id{};
+            if (SUCCEEDED(store->GetValue(PKEY_AppUserModel_ID, &id))) {
+                if (id.vt == VT_LPWSTR && id.pwszVal) aumid = id.pwszVal;
+                PropVariantClear(&id);
+            }
+        }
+        wchar_t text[2048];
+        if (target.empty() && shell->GetPath(text, _countof(text), nullptr, 0) == S_OK) target = text;
+        if (SUCCEEDED(shell->GetArguments(text, _countof(text)))) arguments = text;
+    }
+    yasb::Records row;
+    row.add(target).add(arguments).add(aumid).end();
+    return yasb::give(row.text.data(), row.text.size(), out, cap);
 }
 
 // Starting an app can take seconds, so it has a thread of its own.

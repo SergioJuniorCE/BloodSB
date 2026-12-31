@@ -75,6 +75,8 @@ pub shareable extern service Raw {
     @target(os = "windows")
     fn app_icon(@ptr id: [u16], @ptr shortcut: [u16], @ptr path: [u16], bin: u32, size: u32, @ptr mut out: [u8], cap: u32) -> u32 = "yasb_app_icon";
     @target(os = "windows")
+    fn shortcut(@ptr path: [u16], @ptr mut out: [u8], cap: u32) -> u32 = "yasb_shortcut";
+    @target(os = "windows")
     fn launch(@ptr id: [u16], @ptr shortcut: [u16], @ptr path: [u16], @ptr arguments: [u16]) = "yasb_launch";
     @target(os = "windows")
     fn shell_events() -> u32 = "yasb_shell_events";

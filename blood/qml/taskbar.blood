@@ -198,6 +198,18 @@ priv fn draw_picture(mut t: Taskbar, n: Vec<i64>) needs { yasb.win.Raw, qt.Host 
     publish_pictures(t)
 }
 
+/// A program or shortcut dropped on the bar takes a place among the pins.
+priv fn pin_file(mut a: Apps, message: str) needs { std.sys.Fs, yasb.win.Raw } {
+    let f = yasb.win.dropped_file(message) ?? return
+    let lower = std.text.ascii_lower_str(f.path)
+    if !lower.ends_with(".exe") && !lower.ends_with(".lnk") { return }
+    if !((try std.sys.Fs.exists(f.path)).ok() ?? false) { return }
+    let link = if lower.ends_with(".lnk") { yasb.win.shortcut(f.path) } else { yasb.win.ShortcutTarget { target: "", arguments: "", aumid: "" } }
+    let pin = yasb.win.pin_for_file(f.path, link) ?? return
+    for p in a.taskbar.pins { if p.id == pin.id { return } }
+    a.taskbar.pins = yasb.win.place_pin(a.taskbar.pins, pin, f.index)
+}
+
 priv fn pin_app(mut a: Apps, m: yasb.win.AppMessage) {
     for p in a.taskbar.pins { if p.id == m.id { return } }
     for k in a.taskbar.known {
@@ -233,6 +245,12 @@ priv fn taskbar_event(mut a: Apps, mut s: yasb.runtime.State, name: str, rest: s
     a.due = now + 100
     if name == "taskbar-toggle" {
         if (try std.num.parse_u64(rest)).ok() is .Some(hwnd) { yasb.win.toggle_window(hwnd) }
+        return true
+    }
+    if name == "taskbar-pin-file" {
+        pin_file(mut a, rest)
+        a.taskbar.pins_sent = ""
+        save_pins(a, mut s.log)
         return true
     }
     let m = yasb.win.app_message(rest) ?? return true

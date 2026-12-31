@@ -28,6 +28,13 @@ Instantiator {
         property bool arranging: false
         readonly property Item shownBar: bar
 
+        function hasTaskbar() {
+            for (const item of items)
+                if (item.kind === "Taskbar")
+                    return true
+            return false
+        }
+
         function localFile(path) {
             const normalized = path.replace(/\\/g, "/").replace(/^\/\/?\?\//, "")
             const absolute = normalized.startsWith("/") ? normalized : "/" + normalized
@@ -68,6 +75,45 @@ Instantiator {
                 slots[item.slot].push({ place: item.place, index: item.index, color: item.color, name: kind, url: item.file ? localFile(item.file) : Qt.resolvedUrl(path) })
             }
             return slots
+        }
+
+        // Dropping a program or shortcut on the bar pins it to the taskbar, as Windows' own taskbar does
+        DropArea {
+            id: pinArea
+
+            objectName: "pinFiles"
+            anchors.fill: parent
+            enabled: win.hasTaskbar() && !win.arranging
+
+            function localPaths(urls) {
+                const paths = []
+                if (!urls) return paths
+                for (let i = 0; i < urls.length; ++i) {
+                    const text = String(urls[i])
+                    if (!/^file:/i.test(text)) continue
+                    let path
+                    try { path = decodeURIComponent(text.replace(/^file:/i, "")) } catch (error) { continue }
+                    path = path.replace(/^\/\/\/(?=[A-Za-z]:)/, "").replace(/\//g, "\\")
+                    if (/\.(exe|lnk)$/i.test(path)) paths.push(path)
+                }
+                return paths
+            }
+            function pin(urls) {
+                const paths = localPaths(urls)
+                if (!win.hasTaskbar() || !paths.length || typeof Blood === "undefined") return 0
+                for (const path of paths) Blood.send("taskbar-pin-file " + JSON.stringify({ path, index: -1 }))
+                return paths.length
+            }
+            onEntered: drag => {
+                if (drag.formats.includes("application/x-yasb-taskbar-button") || localPaths(drag.urls).length === 0)
+                    drag.accepted = false
+                else
+                    drag.accept(Qt.CopyAction)
+            }
+            onDropped: drop => {
+                if (pin(drop.urls) === 0) drop.accepted = false
+                else drop.accept(Qt.CopyAction)
+            }
         }
 
         Bar {
