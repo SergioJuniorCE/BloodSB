@@ -302,13 +302,19 @@ Item {
             acceptedButtons: Qt.LeftButton
         }
 
-        ToolTip {
-            popupType: Popup.Window
-            visible: systray.settings.tooltip && hover.hovered && !systray.dragging && button.tip !== ""
-            delay: 400
-            text: button.tip
-            // Away from the bar's edge
-            y: systray.edge === "bottom" ? -implicitHeight - 6 : button.height + 6
+        // Exists only while it shows: each one is a window of its own, and there is one for every icon
+        Loader {
+            active: systray.settings.tooltip && hover.hovered && !systray.dragging && button.tip !== ""
+            sourceComponent: ToolTip {
+                objectName: "tooltip"
+                parent: button
+                popupType: Popup.Window
+                visible: hover.hovered
+                delay: 400
+                text: button.tip
+                // Away from the bar's edge
+                y: systray.edge === "bottom" ? -implicitHeight - 6 : button.height + 6
+            }
         }
     }
 
