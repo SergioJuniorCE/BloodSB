@@ -82,6 +82,21 @@ set(icon [=[
 ]=])
 string(REPLACE "import QtQuick.Effects\n" "" before "${before}")
 file(WRITE "${DEST}/Yasb/Widgets/Volume/Volume.qml" "${before}${icon}${after}")
+# A format chosen in the bar's settings wins over the widget's own.
+file(READ "${source}/Widgets/Clock/Clock.qml" clock)
+foreach(change "settings.alternateFormat : settings.format|settings.alternateFormat : ClockStore.format || settings.format"
+               "/ap/i.test(settings.alarmFormat)|/ap/i.test(ClockStore.alarmFormat || settings.alarmFormat)"
+               "Qt.formatTime(new Date(at), settings.alarmFormat)|Qt.formatTime(new Date(at), ClockStore.alarmFormat || settings.alarmFormat)")
+    string(REGEX MATCH "^([^|]+)[|](.+)$" both "${change}")
+    set(from "${CMAKE_MATCH_1}")
+    set(to "${CMAKE_MATCH_2}")
+    string(FIND "${clock}" "${from}" place)
+    if(place LESS 0)
+        message(FATAL_ERROR "The upstream clock has changed: ${from}")
+    endif()
+    string(REPLACE "${from}" "${to}" clock "${clock}")
+endforeach()
+file(WRITE "${DEST}/Yasb/Widgets/Clock/Clock.qml" "${clock}")
 # The power menu covers a whole screen. A title lets tools and tests find its window.
 file(READ "${source}/Widgets/PowerMenu/PowerMenu.qml" power)
 string(REPLACE "            required property rect area\n" "            required property rect area\n            title: \"Power Menu\"\n" power "${power}")

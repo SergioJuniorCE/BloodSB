@@ -6,6 +6,9 @@ QtObject {
     property var alarms: []
     property var timers: []
     property var queue: []
+    // How the bar's clocks show the time, chosen in the settings; empty for what each widget says
+    property string format: ""
+    readonly property string alarmFormat: !format ? "" : /ap/i.test(format.replace(/'[^']*'/g, "")) ? "h:mm AP" : "HH:mm"
     property real now: Date.now()
     property int serial: 0
     property int soundSeconds: 60
@@ -19,13 +22,19 @@ QtObject {
             alarms = saved.alarms.filter(a => a && Array.isArray(a.days) && Number.isFinite(a.next))
         if (Array.isArray(saved.timers))
             timers = saved.timers.filter(t => t && t.duration > 0 && (t.endsAt > 0 || t.paused > 0))
+        if (typeof saved.format === "string") format = saved.format
         for (const row of alarms.concat(timers)) serial = Math.max(serial, Number(row.id) || 0)
         tick(Date.now())
     }
     function persist() {
         if (Blood.state.testing) return
-        if (!Blood.send("clock-save " + JSON.stringify({ alarms, timers })))
+        if (!Blood.send("clock-save " + JSON.stringify({ alarms, timers, format })))
             console.warn("Could not queue alarm changes")
+    }
+    function setFormat(text) {
+        if (text === format) return
+        format = text
+        persist()
     }
     // Days run Monday (0) to Sunday (6). Construct local dates across DST boundaries.
     function nextTime(hour, minute, days, after) {

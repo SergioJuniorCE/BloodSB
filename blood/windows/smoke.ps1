@@ -81,6 +81,11 @@ if ($Player) {
     @{ pinned_apps = @{ $id = @{ title = 'Notepad' } }; pinned_order = @($id) } | ConvertTo-Json -Depth 4 | Set-Content $pins
 }
 
+# Dark, where text that doesn't match what is behind it shows. Only on a machine made for the test.
+if ($env:GITHUB_ACTIONS) {
+    Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -Value 0 -Type DWord
+}
+
 $before = WorkTop
 $bar = if (Test-Path "$Bin/bloodqt.dll") { Start-Process "$Bin/BloodSB.exe" -ArgumentList '--user-qml' -PassThru -RedirectStandardError "$Out/stderr.txt" } else { Start-Process "$Bin/BloodSB.exe" -PassThru -RedirectStandardError "$Out/stderr.txt" }
 try {
@@ -257,6 +262,27 @@ bars:
         Start-Sleep 2
         function Point-At($x, $y) { [Native.Win]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 150 }
         $rect = Rect (Bar $number)
+        # The clock's format, from the bar's menu
+        Point-At 600 ($rect.T + 20)
+        [Native.Win]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero)
+        [Native.Win]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep 1
+        Point-At 660 ($rect.T + 104)
+        [Native.Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+        [Native.Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+        function Settings { [Native.Win]::FindWindowW([NullString]::Value, 'BloodSB Settings') }
+        Wait-For 'the settings open' { (Settings) -ne 0 -and [Native.Win]::IsWindowVisible((Settings)) }
+        Start-Sleep 1
+        # The title bar is as tall as Windows likes, so count from the window's lower edge
+        $window = Rect (Settings)
+        Point-At ($window.L + 45) ($window.B - 245)
+        [Native.Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+        [Native.Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep 1
+        Shot 'settings'
+        Wait-For 'the 12-hour clock is kept' { (Get-Content "$env:YASB_CONFIG_HOME/blood-clock.json" -Raw -ErrorAction SilentlyContinue) -like '*h:mm AP*' }
+        [Windows.Forms.SendKeys]::SendWait('{ESC}')
+        Wait-For 'the settings close' { (Settings) -eq 0 -or -not [Native.Win]::IsWindowVisible((Settings)) }
         Point-At 600 ($rect.T + 20)
         [Native.Win]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero)
         [Native.Win]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero)
