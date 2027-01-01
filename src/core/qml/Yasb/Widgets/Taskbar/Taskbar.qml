@@ -1014,15 +1014,21 @@ Item {
                     acceptedButtons: Qt.LeftButton
                 }
 
-                ToolTip {
-                    popupType: Popup.Window
-                    visible: taskbar.settings.tooltip && hover.hovered && taskbar.draggedKey === "" && taskbar.menu === null
+                // Exists only while it shows: each one is a window of its own, and there is one for every button
+                Loader {
+                    active: taskbar.settings.tooltip && hover.hovered && taskbar.draggedKey === "" && taskbar.menu === null
                         && !(taskbar.settings.preview && button.running)
-                    delay: 500
-                    text: button.running ? button.windows.map(window => window.title).join("\n")
-                        : (button.app?.name ?? "")
-                    // Away from the bar's edge
-                    y: taskbar.edge === "bottom" ? -implicitHeight - 6 : button.height + 6
+                    sourceComponent: ToolTip {
+                        objectName: "tooltip"
+                        parent: button
+                        popupType: Popup.Window
+                        visible: hover.hovered
+                        delay: 500
+                        text: button.running ? button.windows.map(window => window.title).join("\n")
+                            : (button.app?.name ?? "")
+                        // Away from the bar's edge
+                        y: taskbar.edge === "bottom" ? -implicitHeight - 6 : button.height + 6
+                    }
                 }
             }
 
