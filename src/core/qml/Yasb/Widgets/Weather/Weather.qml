@@ -148,6 +148,8 @@ Item {
 
     required property BarBase bar
     readonly property Theme theme: bar.theme
+    // Null until it is opened
+    readonly property var popup: popupLoader.item
     readonly property Settings settings: Settings {
         theme: weather.theme
     }
@@ -248,14 +250,15 @@ Item {
     }
 
     function togglePopup() {
-        if (popup.visible) {
-            popup.close()
+        if (popup?.visible) {
+            popup?.close()
             return
         }
+        popupLoader.make()
         popup.day = 0
         popup.choosing = false
-        hourlyFlick.contentX = 0
-        dayList.contentY = 0
+        popup.hourlyFlick.contentX = 0
+        popup.dayList.contentY = 0
         placePopup()
         popup.open()
         if (popup.picking)
@@ -264,8 +267,8 @@ Item {
 
     function chooseLocation() {
         popup.choosing = true
-        field.text = ""
-        Qt.callLater(() => field.forceActiveFocus())
+        popup.field.text = ""
+        Qt.callLater(() => popup?.field.forceActiveFocus())
     }
 
     function pick(place: var) {
@@ -285,7 +288,7 @@ Item {
     Keys.onReturnPressed: togglePopup()
     Keys.onSpacePressed: togglePopup()
 
-    Component.onDestruction: popup.hide()
+    Component.onDestruction: popup?.hide()
 
     WeatherForecast {
         id: forecast
@@ -308,16 +311,16 @@ Item {
 
         function onVisibleChanged() {
             if (!weather.Window.window?.visible)
-                popup.hide()
+                popup?.hide()
         }
 
         function onXChanged() {
-            if (popup.visible)
+            if (popup?.visible)
                 weather.placePopup()
         }
 
         function onYChanged() {
-            if (popup.visible)
+            if (popup?.visible)
                 weather.placePopup()
         }
     }
@@ -327,7 +330,7 @@ Item {
         target: popup
 
         function onHeightChanged() {
-            if (popup.visible)
+            if (popup?.visible)
                 weather.placePopup()
         }
     }
@@ -488,7 +491,7 @@ Item {
     ToolTip {
         objectName: "tooltip"
         popupType: Popup.Window
-        visible: weather.settings.tooltip && area.containsMouse && !popup.visible
+        visible: weather.settings.tooltip && area.containsMouse && !popup?.visible
         delay: 400
         text: !forecast.hasLocation ? qsTr("Choose a location for the forecast")
             : forecast.ready ? [weather.values.location, weather.values.condition_text,
@@ -498,8 +501,17 @@ Item {
         y: weather.edge === "bottom" ? -implicitHeight - 6 : weather.height + 6
     }
 
-    BackdropPopup {
+    PopupLoader {
+        id: popupLoader
+
+        sourceComponent: WeatherPopup {}
+    }
+
+    component WeatherPopup: BackdropPopup {
         id: popup
+        property alias hourlyFlick: hourlyFlick
+        property alias dayList: dayList
+        property alias field: field
 
         property real reveal: 0
         // The day whose hours the graph shows

@@ -524,6 +524,8 @@ Label {
 
     required property BarBase bar
     readonly property Theme theme: bar.theme
+    // Null until it is opened
+    readonly property var calendar: popupLoader.item
     readonly property Settings settings: Settings {
         theme: clock.theme
         onLocaleChanged: clock.refresh()
@@ -587,14 +589,15 @@ Label {
     }
 
     function toggleCalendar() {
-        if (calendar.visible) {
-            calendar.close()
+        if (calendar?.visible) {
+            calendar?.close()
             return
         }
         // The ringing window is there now
         if (rings)
             return
         const [year, month, day] = zones.format(timeZone, "yyyy-M-d", "C").split("-").map(Number)
+        popupLoader.make()
         calendar.today = new Date(year, month - 1, day)
         calendar.month = calendar.today.getMonth()
         calendar.year = calendar.today.getFullYear()
@@ -665,20 +668,20 @@ Label {
     function openEditor(id: int, hour: int, minute: int, days: var, name: string) {
         editId = id
         editDays = days
-        nameField.text = name
-        hourLoop.show(twelveHours ? hour % 12 || 12 : hour)
-        minuteLoop.show(minute)
-        halfList.currentIndex = hour < 12 ? 0 : 1
+        calendar.nameField.text = name
+        calendar.hourLoop.show(twelveHours ? hour % 12 || 12 : hour)
+        calendar.minuteLoop.show(minute)
+        calendar.halfList.currentIndex = hour < 12 ? 0 : 1
         editor = "alarm"
-        hourLoop.forceActiveFocus()
+        calendar.hourLoop.forceActiveFocus()
     }
 
     function editHour(): int {
-        return twelveHours ? hourLoop.value % 12 + halfList.currentIndex * 12 : hourLoop.value
+        return twelveHours ? calendar.hourLoop.value % 12 + calendar.halfList.currentIndex * 12 : calendar.hourLoop.value
     }
 
     function saveAlarm() {
-        alarms.saveAlarm(editId, editHour(), minuteLoop.value, editDays, nameField.text.trim())
+        alarms.saveAlarm(editId, editHour(), calendar.minuteLoop.value, editDays, calendar.nameField.text.trim())
         editor = ""
     }
 
@@ -696,19 +699,19 @@ Label {
     }
 
     function addTimer() {
-        timerName.text = ""
-        timerHours.show(0)
-        timerMinutes.show(5)
-        timerSeconds.show(0)
+        calendar.timerName.text = ""
+        calendar.timerHours.show(0)
+        calendar.timerMinutes.show(5)
+        calendar.timerSeconds.show(0)
         editor = "timer"
-        timerMinutes.forceActiveFocus()
+        calendar.timerMinutes.forceActiveFocus()
     }
 
     function startTimer() {
-        const seconds = timerHours.value * 3600 + timerMinutes.value * 60 + timerSeconds.value
+        const seconds = calendar.timerHours.value * 3600 + calendar.timerMinutes.value * 60 + calendar.timerSeconds.value
         if (seconds === 0)
             return
-        alarms.runTimer(seconds, timerName.text.trim())
+        alarms.runTimer(seconds, calendar.timerName.text.trim())
         editor = ""
     }
 
@@ -725,14 +728,14 @@ Label {
     onTimeZoneChanged: refresh()
     onRingsChanged: {
         if (rings) {
-            calendar.close()
+            calendar?.close()
             ringWindow.appear()
         } else {
             ringWindow.leave()
         }
     }
     Component.onDestruction: {
-        calendar.hide()
+        calendar?.hide()
         ringWindow.hide()
     }
 
@@ -758,10 +761,10 @@ Label {
         target: clock.Window.window
         function onVisibleChanged() {
             if (!clock.Window.window?.visible)
-                calendar.hide()
+                calendar?.hide()
         }
-        function onXChanged() { if (calendar.visible) clock.placePopup() }
-        function onYChanged() { if (calendar.visible) clock.placePopup() }
+        function onXChanged() { if (calendar?.visible) clock.placePopup() }
+        function onYChanged() { if (calendar?.visible) clock.placePopup() }
     }
 
     Grid {
@@ -942,8 +945,22 @@ Label {
         }
     }
 
-    BackdropPopup {
+    PopupLoader {
+        id: popupLoader
+
+        sourceComponent: ClockPopup {}
+    }
+
+    component ClockPopup: BackdropPopup {
         id: calendar
+        property alias nameField: nameField
+        property alias hourLoop: hourLoop
+        property alias minuteLoop: minuteLoop
+        property alias halfList: halfList
+        property alias timerName: timerName
+        property alias timerHours: timerHours
+        property alias timerMinutes: timerMinutes
+        property alias timerSeconds: timerSeconds
 
         property real reveal: 0
         property date today: new Date()

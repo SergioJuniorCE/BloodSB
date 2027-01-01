@@ -101,6 +101,8 @@ Item {
 
     required property BarBase bar
     readonly property Theme theme: bar.theme
+    // Null until it is opened
+    readonly property var popup: popupLoader.item
     readonly property Settings settings: Settings {
         theme: volume.theme
     }
@@ -128,10 +130,11 @@ Item {
     }
 
     function togglePopup() {
-        if (popup.visible)
-            popup.close()
+        if (popup?.visible)
+            popup?.close()
         else {
             audio.refreshApps()
+            popupLoader.make()
             popup.devicesOpen = false
             popup.appsOpen = settings.appsExpanded
             placePopup()
@@ -148,7 +151,7 @@ Item {
     Keys.onReturnPressed: togglePopup()
     Keys.onSpacePressed: togglePopup()
 
-    Component.onDestruction: popup.hide()
+    Component.onDestruction: popup?.hide()
 
     AudioOutput { id: audio }
 
@@ -156,16 +159,16 @@ Item {
         target: volume.Window.window
         function onVisibleChanged() {
             if (!volume.Window.window?.visible)
-                popup.hide()
+                popup?.hide()
         }
-        function onXChanged() { if (popup.visible) volume.placePopup() }
-        function onYChanged() { if (popup.visible) volume.placePopup() }
+        function onXChanged() { if (popup?.visible) volume.placePopup() }
+        function onYChanged() { if (popup?.visible) volume.placePopup() }
     }
 
     // Keep the popup anchored when its height changes
     Connections {
         target: popup
-        function onHeightChanged() { if (popup.visible) volume.placePopup() }
+        function onHeightChanged() { if (popup?.visible) volume.placePopup() }
     }
 
     Row {
@@ -275,7 +278,13 @@ Item {
         }
     }
 
-    BackdropPopup {
+    PopupLoader {
+        id: popupLoader
+
+        sourceComponent: VolumePopup {}
+    }
+
+    component VolumePopup: BackdropPopup {
         id: popup
         property real reveal: 0
         property bool devicesOpen: false

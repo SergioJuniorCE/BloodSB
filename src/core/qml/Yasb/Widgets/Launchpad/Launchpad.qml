@@ -125,39 +125,40 @@ Item {
     }
 
     function toggle() {
-        if (popup.visible && !popup.closing)
-            popup.close()
+        if (popup?.visible && !popup?.closing)
+            popup?.close()
         else
             open()
     }
 
     function open() {
+        popupLoader.make()
         query = ""
-        field.text = ""
+        popup.field.text = ""
         closeGroupNow()
         current = -1
         popup.open()
         library.takeFocus(popup.window)
-        field.forceActiveFocus()
+        popup.field.forceActiveFocus()
     }
 
     function launch(id: string) {
         library.launch(id)
-        popup.close()
+        popup?.close()
     }
 
     function openGroupAt(row: int, rename: bool) {
-        const tile = grid.itemAtIndex(row)
-        groupOrigin = tile ? tile.mapToItem(surfaceItem, tile.width / 2, tile.height / 2)
-            : Qt.point(surfaceItem.width / 2, surfaceItem.height / 2)
+        const tile = popup.grid.itemAtIndex(row)
+        groupOrigin = tile ? tile.mapToItem(popup.surfaceItem, tile.width / 2, tile.height / 2)
+            : Qt.point(popup.surfaceItem.width / 2, popup.surfaceItem.height / 2)
         openGroup = row
         openApps = layout.appsOf(row)
-        groupName.text = layout.nameOf(row)
+        popup.groupName.text = layout.nameOf(row)
         groupAnimation.to = 1
         groupAnimation.restart()
         if (rename) {
-            groupName.forceActiveFocus()
-            groupName.selectAll()
+            popup.groupName.forceActiveFocus()
+            popup.groupName.selectAll()
         }
     }
 
@@ -168,7 +169,7 @@ Item {
         renameOpenGroup()
         groupAnimation.to = 0
         groupAnimation.restart()
-        field.forceActiveFocus()
+        popup.field.forceActiveFocus()
     }
 
     function closeGroupNow() {
@@ -178,12 +179,12 @@ Item {
         groupReveal = 0
         openGroup = -1
         openApps = []
-        field.forceActiveFocus()
+        popup.field.forceActiveFocus()
     }
 
     function renameOpenGroup() {
         if (openGroup >= 0 && layout.isGroup(openGroup))
-            layout.renameGroup(openGroup, groupName.text)
+            layout.renameGroup(openGroup, popup.groupName.text)
     }
 
     function step(dx: int, dy: int) {
@@ -191,7 +192,7 @@ Item {
         if (!count)
             return
         current = current < 0 ? 0 : Math.max(0, Math.min(count - 1, current + dx + dy * columns))
-        const view = query.trim() ? resultsGrid : grid
+        const view = query.trim() ? popup.resultsGrid : popup.grid
         view.positionViewAtIndex(current, GridView.Contain)
     }
 
@@ -203,8 +204,8 @@ Item {
         } else if (current >= 0) {
             if (layout.isGroup(current))
                 openGroupAt(current, false)
-            else if ((grid.itemAtIndex(current) as Tile)?.appId)
-                launch((grid.itemAtIndex(current) as Tile).appId)
+            else if ((popup.grid.itemAtIndex(current) as Tile)?.appId)
+                launch((popup.grid.itemAtIndex(current) as Tile).appId)
         }
     }
 
@@ -251,7 +252,7 @@ Item {
     // In the open group it acts on the app clicked
     function showMenu(tile: Tile) {
         if (tile.from === "group") {
-            tileMenu.show(tile.appId, -1, [])
+            popup.tileMenu.show(tile.appId, -1, [])
             return
         }
         if (!selection.includes(tile.key)) {
@@ -259,16 +260,16 @@ Item {
             anchorKey = tile.key
         }
         const single = selection.length === 1
-        tileMenu.show(single && !tile.group ? tile.appId : "", single && tile.group ? tile.index : -1, selection)
+        popup.tileMenu.show(single && !tile.group ? tile.appId : "", single && tile.group ? tile.index : -1, selection)
     }
 
     function runMenu(action: string) {
-        const appId = tileMenu.appId
-        const keys = tileMenu.keys
+        const appId = popup.tileMenu.appId
+        const keys = popup.tileMenu.keys
         const shown = keys.filter(key => !isHiddenKey(key))
         if (action === "open") {
-            if (tileMenu.groupRow >= 0)
-                openGroupAt(tileMenu.groupRow, false)
+            if (popup.tileMenu.groupRow >= 0)
+                openGroupAt(popup.tileMenu.groupRow, false)
             else
                 launch(appId)
         } else if (action === "hide") {
@@ -287,10 +288,10 @@ Item {
             if (row >= 0)
                 openGroupAt(row, true)
         } else if (action === "ungroup") {
-            layout.ungroup(tileMenu.groupRow)
+            layout.ungroup(popup.tileMenu.groupRow)
         } else {
             library.run(appId, action)
-            popup.close()
+            popup?.close()
         }
         selection = []
     }
@@ -316,21 +317,21 @@ Item {
         if (!dragging || dragPoint.x < 0)
             return
         if (dragging.from === "group" && !leftGroup) {
-            const inGroup = groupGrid.mapFromItem(surfaceItem, dragPoint.x, dragPoint.y)
+            const inGroup = popup.groupGrid.mapFromItem(popup.surfaceItem, dragPoint.x, dragPoint.y)
             const groupColumn = Math.max(0, Math.min(groupAcross - 1, Math.floor(inGroup.x / cellWidth)))
             const groupCell = Math.max(0, Math.floor(inGroup.y / cellHeight)) * groupAcross + groupColumn
             groupDrop = groupCell >= openApps.length ? openApps.length
                 : inGroup.x / cellWidth - groupColumn < 0.5 ? groupCell : groupCell + 1
             return
         }
-        const point = grid.mapFromItem(surfaceItem, dragPoint.x, dragPoint.y)
-        if (point.x < 0 || point.x >= grid.width || point.y < 0 || point.y >= grid.height) {
+        const point = popup.grid.mapFromItem(popup.surfaceItem, dragPoint.x, dragPoint.y)
+        if (point.x < 0 || point.x >= popup.grid.width || point.y < 0 || point.y >= popup.grid.height) {
             mergeRow = -1
             return
         }
-        const column = Math.floor(point.x / grid.cellWidth)
-        const cell = Math.floor((point.y + grid.contentY - grid.originY) / grid.cellHeight) * columns + column
-        aim(cell, point.x / grid.cellWidth - column)
+        const column = Math.floor(point.x / popup.grid.cellWidth)
+        const cell = Math.floor((point.y + popup.grid.contentY - popup.grid.originY) / popup.grid.cellHeight) * columns + column
+        aim(cell, point.x / popup.grid.cellWidth - column)
     }
 
     // A drag over the grid's cell, across that far into it: the middle half makes a group with the app there, the
@@ -596,7 +597,7 @@ Item {
             acceptedButtons: Qt.RightButton
             onPressedChanged: {
                 if (pressed === (Application.styleHints.contextMenuTrigger === Qt.ContextMenuTrigger.Press))
-                    fieldMenu.popup(textField)
+                    popup.fieldMenu.popup(textField)
             }
         }
     }
@@ -687,10 +688,26 @@ Item {
         }
     }
 
-    Component.onDestruction: popup.hide()
+    Component.onDestruction: popup?.hide()
 
-    BackdropPopup {
+    PopupLoader {
+        id: popupLoader
+
+        sourceComponent: LaunchpadPopup {}
+    }
+
+    component LaunchpadPopup: BackdropPopup {
         id: popup
+        property alias field: field
+        property alias grid: grid
+        property alias resultsGrid: resultsGrid
+        property alias groupGrid: groupGrid
+        property alias groupName: groupName
+        property alias groupCard: groupCard
+        property alias surfaceItem: surfaceItem
+        property alias tileMenu: tileMenu
+        property alias dragLayerItem: dragLayerItem
+        property alias fieldMenu: fieldMenu
 
         property real reveal: 0
 
@@ -1206,6 +1223,8 @@ Item {
 
     // State while the launchpad is used, and values worked out from it; none of this is an option
     readonly property LaunchpadApps library: appLibrary
+    // Null until it is opened
+    readonly property var popup: popupLoader.item
     readonly property LaunchpadLayout layout: appLibrary.layout
     // The text typed in the search field
     property string query: ""
@@ -1266,9 +1285,9 @@ Item {
     readonly property real nameHeight: Math.ceil(nameMetrics.height * 2)
     readonly property real cellWidth: Math.max(settings.appIconSize, Math.ceil(nameMetrics.averageCharacterWidth * 12)) + 2 * settings.tilePadding
     readonly property real cellHeight: settings.appIconSize + 6 + nameHeight + 2 * settings.tilePadding
-    readonly property int columns: Math.max(1, Math.floor(grid.width / cellWidth))
+    readonly property int columns: Math.max(1, Math.floor((popup?.grid.width ?? 0) / cellWidth))
     readonly property int groupAcross: Math.max(1, Math.min(settings.groupColumns, openApps.length))
-    readonly property bool insideGroup: groupCard.contains(groupCard.mapFromItem(surfaceItem, dragPoint.x, dragPoint.y))
-    readonly property Item surface: surfaceItem
-    readonly property Item dragLayer: dragLayerItem
+    readonly property bool insideGroup: popup !== null && popup.groupCard.contains(popup.groupCard.mapFromItem(popup.surfaceItem, dragPoint.x, dragPoint.y))
+    readonly property Item surface: popup?.surfaceItem ?? null
+    readonly property Item dragLayer: popup?.dragLayerItem ?? null
 }
