@@ -120,7 +120,9 @@ def _zone_time(zone: str, pattern: str) -> str:
 
 def _calendar(clock: QQuickItem) -> QObject:
     # Made when it is first asked for
-    _call(clock.findChild(QObject, "popupLoader"), "make")
+    loader = clock.findChild(QObject, "popupLoader")
+    assert loader is not None
+    _call(loader, "make")
     calendar = clock.findChild(QObject, "calendar")
     assert calendar is not None
     return calendar
