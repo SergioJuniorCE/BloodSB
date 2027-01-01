@@ -526,6 +526,7 @@ Item {
         ClockStore.tick(ClockStore.alarms[0].next)
         verify("one-shot", !ClockStore.alarms[0].on && ClockStore.queue[0].name === "Noon")
         ClockStore.stop()
+        clockFormatChecks(clock)
         moreChecks(Array.from(widgets).slice(10, 19).map(slot => slot.item))
         systemChecks(Array.from(widgets).slice(19, 23).map(slot => slot.item))
         const [launchpad, komorebi, obs] = Array.from(widgets).slice(23, 26).map(slot => slot.item)
@@ -538,6 +539,22 @@ Item {
         quickChecks(widgets[33].item)
         orderChecks()
         Qt.callLater(() => Blood.send("smoke-ok"))
+    }
+    function clockFormatChecks(clock) {
+        const win = bar.Window.window
+        win.openSettings()
+        const settings = win.settingsWindow
+        verify("settings", !!settings && settings.visible && settings.usual === "HH:mm" && !settings.twelve)
+        settings.choose(true, false, false)
+        verify("a 12-hour clock", /^1?\d:\d\d [AP]M$/i.test(clock.text) && clock.twelveHours && settings.twelve)
+        settings.choose(true, true, true)
+        verify("seconds and the date", clock.activeFormat === "ddd d MMM  h:mm:ss AP" && settings.seconds && settings.dated)
+        ClockStore.setFormat("HH 'past'")
+        verify("words in a format", !settings.twelve && !settings.seconds && !settings.dated)
+        ClockStore.setFormat("")
+        verify("the widget's own format", /^\d\d:\d\d$/.test(clock.text))
+        settings.close()
+        verify("closed settings", win.settingsWindow === null)
     }
     function orderChecks() {
         const at = bar.Window.window

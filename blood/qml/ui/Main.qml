@@ -27,6 +27,30 @@ Instantiator {
         property var items: modelData.items
         property bool arranging: false
         readonly property Item shownBar: bar
+        property Window settingsWindow: null
+
+        // Made when asked for, so it takes no memory before
+        function openSettings() {
+            if (!settingsWindow) {
+                const component = Qt.createComponent(Qt.resolvedUrl("Yasb/BarSettings.qml"))
+                let usual = "HH:mm"
+                for (const slot of bar.slots)
+                    for (const child of slot.content.children)
+                        if (child.modelData?.name === "Clock" && child.item?.settings) usual = child.item.settings.format
+                settingsWindow = component.createObject(null, { theme: bar.theme, usual, screen: win.screen })
+                if (!settingsWindow) {
+                    console.warn("Cannot open the settings", component.errorString())
+                    return
+                }
+                settingsWindow.closing.connect(() => {
+                    settingsWindow.destroy()
+                    settingsWindow = null
+                })
+            }
+            settingsWindow.show()
+            settingsWindow.raise()
+            settingsWindow.requestActivate()
+        }
 
         function hasTaskbar() {
             for (const item of items)
