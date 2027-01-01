@@ -118,6 +118,8 @@ Item {
 
     required property BarBase bar
     readonly property Theme theme: bar.theme
+    // Null until it is opened
+    readonly property var popup: popupLoader.item
     readonly property Settings settings: Settings {
         theme: media.theme
     }
@@ -142,10 +144,11 @@ Item {
     }
 
     function togglePopup() {
-        if (popup.visible)
-            popup.close()
+        if (popup?.visible)
+            popup?.close()
         else {
             audio.refreshApps()
+            popupLoader.make()
             placePopup()
             popup.open()
         }
@@ -163,11 +166,11 @@ Item {
     Keys.onReturnPressed: togglePopup()
     Keys.onSpacePressed: togglePopup()
 
-    Component.onDestruction: popup.hide()
+    Component.onDestruction: popup?.hide()
 
     NowPlaying {
         id: player
-        positionInterval: popup.visible ? 250 : 1000
+        positionInterval: popup?.visible ? 250 : 1000
     }
 
     AudioOutput { id: audio }
@@ -176,10 +179,10 @@ Item {
         target: media.Window.window
         function onVisibleChanged() {
             if (!media.Window.window?.visible)
-                popup.hide()
+                popup?.hide()
         }
-        function onXChanged() { if (popup.visible) media.placePopup() }
-        function onYChanged() { if (popup.visible) media.placePopup() }
+        function onXChanged() { if (popup?.visible) media.placePopup() }
+        function onYChanged() { if (popup?.visible) media.placePopup() }
     }
 
     MouseArea {
@@ -303,7 +306,13 @@ Item {
         }
     }
 
-    BackdropPopup {
+    PopupLoader {
+        id: popupLoader
+
+        sourceComponent: MediaPopup {}
+    }
+
+    component MediaPopup: BackdropPopup {
         id: popup
         property real reveal: 0
         property bool volumeShown: false

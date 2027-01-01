@@ -17,7 +17,7 @@ foreach(folder Themes Widgets/Cpu Widgets/Memory Widgets/PowerPlan Widgets/Volum
     endif()
 endforeach()
 file(WRITE "${DEST}/Yasb/Common/qmldir" "module Yasb.Common\n")
-foreach(name BackdropPopup PopupWindow LoadingLine)
+foreach(name BackdropPopup PopupLoader PopupWindow LoadingLine)
     file(COPY "${source}/Common/${name}.qml" DESTINATION "${DEST}/Yasb/Common")
     file(APPEND "${DEST}/Yasb/Common/qmldir" "${name} 1.0 ${name}.qml\n")
 endforeach()
